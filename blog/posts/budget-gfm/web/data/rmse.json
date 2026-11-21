@@ -1,0 +1,1 @@
+[{"split": "global", "points": 793, "mean": 0.024987263556116017, "median": 0.0211}, {"split": "train", "points": 4122, "mean": 0.020343619602134884, "median": 0.0192}, {"split": "val", "points": 446, "mean": 0.02131457399103139, "median": 0.01985}]

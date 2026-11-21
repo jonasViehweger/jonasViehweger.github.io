@@ -1,0 +1,87 @@
+```{=html}
+<div class="viz viz-arch">
+<svg viewBox="0 0 820 290" role="img" aria-labelledby="arch-title arch-desc">
+  <title id="arch-title">Model architecture</title>
+  <desc id="arch-desc">The clear Sentinel-2 acquisitions of one year go through a transformer encoder and are pooled into a 32-number embedding z. An MLP decoder, conditioned on z, predicts all 10 bands for every day of the year. The loss compares the prediction with the clear acquisitions.</desc>
+  <style>
+    .viz-arch { overflow-x: auto; max-width: calc(100vw - 2rem); }
+    .viz-arch svg { display: block; width: 100%; min-width: 600px; height: auto; }
+    .viz-arch text { fill: var(--viz-text); font-size: 12.5px; text-anchor: middle; }
+    .viz-arch .h { font-weight: 600; font-size: 14px; }
+    .viz-arch .t2 { fill: var(--viz-text-2); }
+    .viz-arch .mut { fill: var(--viz-muted); font-size: 11.5px; }
+    .viz-arch .frame { fill: none; stroke: var(--viz-grid); }
+    .viz-arch .enc { fill: color-mix(in srgb, var(--viz-s1) 14%, var(--viz-surface)); stroke: var(--viz-s1); stroke-width: 1.5; }
+    .viz-arch .z { fill: color-mix(in srgb, var(--viz-s2) 18%, var(--viz-surface)); stroke: var(--viz-s2); stroke-width: 1.5; }
+    .viz-arch .arrow { stroke: var(--viz-text-2); stroke-width: 1.5; fill: none; marker-end: url(#arch-head); }
+    .viz-arch .head { fill: var(--viz-text-2); }
+    .viz-arch .loss { stroke: var(--viz-muted); stroke-width: 1.5; stroke-dasharray: 5 4; fill: none; }
+    .viz-arch .bg { fill: var(--viz-surface); }
+    .viz-arch .obs { fill: var(--viz-text-2); }
+    .viz-arch .obs-faint { fill: var(--viz-muted); }
+    .viz-arch .curve { stroke: var(--viz-s1); stroke-width: 2; fill: none; stroke-linejoin: round; }
+  </style>
+  <defs>
+    <marker id="arch-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path class="head" d="M0,0 L10,5 L0,10 z"/>
+    </marker>
+  </defs>
+
+  <!-- loss -->
+  <path class="loss" d="M745 100 V22 H65 V100"/>
+  <rect class="bg" x="255" y="12" width="300" height="20"/>
+  <text class="t2" x="405" y="26">loss: squared error on the clear acquisitions</text>
+
+  <!-- input -->
+  <rect class="frame" x="0" y="100" width="130" height="70" rx="4"/>
+  <g class="obs">
+    <circle cx="15.5" cy="148" r="3.5"/><circle cx="26.5" cy="147" r="3.5"/><circle cx="34.2" cy="143" r="3.5"/>
+    <circle cx="48.5" cy="132" r="3.5"/><circle cx="56.2" cy="118" r="3.5"/><circle cx="70.5" cy="119" r="3.5"/>
+    <circle cx="79.3" cy="125" r="3.5"/><circle cx="95.8" cy="146" r="3.5"/><circle cx="109" cy="151" r="3.5"/>
+    <circle cx="116.7" cy="149" r="3.5"/>
+  </g>
+  <text x="65" y="190">clear acquisitions</text>
+  <text class="t2" x="65" y="206">10 bands + their dates</text>
+  <path class="arrow" d="M136 150 H170"/>
+
+  <!-- encoder -->
+  <path class="enc" d="M175 60 L355 105 L355 195 L175 240 Z"/>
+  <text class="h" x="262" y="122">Encoder</text>
+  <text x="262" y="143">with time encoding</text>
+  <text x="262" y="161">Transformer, 2 layers</text>
+  <text x="262" y="179">mean over acquisitions</text>
+  <text class="mut" x="262" y="201">≈405k parameters</text>
+  <path class="arrow" d="M358 150 H386"/>
+
+  <!-- bottleneck -->
+  <rect class="z" x="390" y="110" width="42" height="80" rx="4"/>
+  <text class="h" x="411" y="146">z</text>
+  <text x="411" y="165">32</text>
+  <text class="t2" x="411" y="212">embedding</text>
+  <path class="arrow" d="M434 150 H462"/>
+
+  <!-- decoder -->
+  <path class="enc" d="M465 105 L645 60 L645 240 L465 195 Z"/>
+  <text class="h" x="558" y="122">MLP decoder</text>
+  <text x="558" y="143">time encoding of each day</text>
+  <text x="558" y="161">3 residual layers,</text>
+  <text x="558" y="179">conditioned on z</text>
+  <text class="mut" x="558" y="201">≈330k parameters</text>
+  <path class="arrow" d="M555 266 V244"/>
+  <text class="t2" x="555" y="279">query: every day of the year</text>
+  <path class="arrow" d="M648 150 H676"/>
+
+  <!-- output -->
+  <rect class="frame" x="680" y="100" width="130" height="70" rx="4"/>
+  <g class="obs-faint">
+    <circle cx="695.5" cy="148" r="2.5"/><circle cx="706.5" cy="147" r="2.5"/><circle cx="714.2" cy="143" r="2.5"/>
+    <circle cx="728.5" cy="132" r="2.5"/><circle cx="736.2" cy="118" r="2.5"/><circle cx="750.5" cy="119" r="2.5"/>
+    <circle cx="759.3" cy="125" r="2.5"/><circle cx="775.8" cy="146" r="2.5"/><circle cx="789" cy="151" r="2.5"/>
+    <circle cx="796.7" cy="149" r="2.5"/>
+  </g>
+  <polyline class="curve" points="690,150 701,149.4 712,146.3 723,137.1 734,122.7 739.5,117.1 745,115 750.5,117.1 756,122.7 767,137.1 778,146.3 789,149.4 800,150"/>
+  <text x="745" y="190">daily reconstruction</text>
+  <text class="t2" x="745" y="206">365 days × 10 bands</text>
+</svg>
+</div>
+```

@@ -1,0 +1,70 @@
+/* Chart tokens. Light = cosmo, dark = darkly (Quarto puts .quarto-dark on <body>). */
+body {
+  --viz-surface: #ffffff;
+  --viz-text: #0b0b0b;
+  --viz-text-2: #52514e;
+  --viz-muted: #9a9993;
+  --viz-grid: #e6e5e0;
+  --viz-s1: #2a78d6;
+  --viz-s2: #eb6834;
+  --viz-s3: #1baf7a;
+  --viz-s4: #eda100;
+  --viz-s5: #e87ba4;
+  --viz-neutral: #c9c8c2;
+  --viz-land: #ecebe6;
+  --viz-border: #cfcec7;
+}
+body.quarto-dark {
+  --viz-surface: #222222;
+  --viz-text: #f0efec;
+  --viz-text-2: #c3c2b7;
+  --viz-muted: #77766f;
+  --viz-grid: #3a3a37;
+  --viz-s1: #3987e5;
+  --viz-s2: #d95926;
+  --viz-s3: #199e70;
+  --viz-s4: #c98500;
+  --viz-s5: #d55181;
+  --viz-neutral: #55544f;
+  --viz-land: #30302e;
+  --viz-border: #4a4945;
+}
+
+.viz { margin: 1rem 0 1.5rem; font-size: 0.85rem; color: var(--viz-text); }
+.viz svg { overflow: visible; }
+.viz-map { height: 440px; border-radius: 6px; border: 1px solid var(--viz-grid); background: var(--viz-surface); }
+.viz-map.leaflet-container { background: var(--viz-surface); }
+.viz-legend { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; align-items: center; margin: 0.25rem 0 0.5rem; color: var(--viz-text-2); }
+.viz-legend .sw { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 0.35rem; vertical-align: -1px; }
+.viz-legend .ring { background: transparent !important; border: 2px solid var(--viz-text-2); width: 10px; height: 10px; }
+.viz-legend .dash { display: inline-block; width: 18px; border-top: 1.5px dashed var(--viz-text-2); margin-right: 0.35rem; vertical-align: 3px; }
+.viz-legend .ramp { display: inline-block; width: 120px; height: 10px; border-radius: 2px; margin: 0 0.4rem; vertical-align: -1px; }
+.viz-caption { color: var(--viz-text-2); font-size: 0.8rem; margin-top: 0.25rem; }
+.viz-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 1rem; margin-bottom: 0.25rem; }
+.viz-head strong { color: var(--viz-text); }
+.viz-head span { color: var(--viz-text-2); }
+.viz-controls { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; align-items: center; }
+.viz-controls form { margin: 0; }
+
+.viz-seg { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.75rem; margin: 0.25rem 0; }
+.viz-seg-label { color: var(--viz-text-2); }
+.viz-seg-opts { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--viz-grid); border-radius: 6px; overflow: hidden; }
+.viz-seg-opts button { border: 0; border-right: 1px solid var(--viz-grid); background: var(--viz-surface); color: var(--viz-text-2); padding: 0.2rem 0.6rem; font-variant-numeric: tabular-nums; cursor: pointer; }
+.viz-seg-opts button:last-child { border-right: 0; }
+.viz-seg-opts button:hover { color: var(--viz-text); background: color-mix(in srgb, var(--viz-s1) 10%, var(--viz-surface)); }
+.viz-seg-opts button[aria-pressed="true"] { background: var(--viz-s1); color: #fff; }
+
+.viz-scrubber { display: flex; align-items: center; gap: 0.75rem; }
+.viz-scrubber button { min-width: 4.5rem; border: 1px solid var(--viz-grid); background: var(--viz-surface); color: var(--viz-text); border-radius: 4px; padding: 0.15rem 0.6rem; }
+.viz-scrubber input[type="range"] { flex: 1; }
+.viz-scrubber output { font-variant-numeric: tabular-nums; min-width: 6.5rem; color: var(--viz-text-2); }
+
+.viz-table { font-variant-numeric: tabular-nums; border-collapse: collapse; margin: 0.5rem 0; }
+.viz-table th, .viz-table td { padding: 0.2rem 0.75rem; text-align: right; border-bottom: 1px solid var(--viz-grid); }
+.viz-table th:first-child, .viz-table td:first-child { text-align: left; }
+.viz-table th { color: var(--viz-text-2); font-weight: 500; }
+
+.viz-map .leaflet-bar a { background: var(--viz-surface); color: var(--viz-text); border-color: var(--viz-grid); }
+.viz-map .leaflet-control-attribution { background: color-mix(in srgb, var(--viz-surface) 80%, transparent); color: var(--viz-text-2); }
+.leaflet-tooltip.viz-tip { background: var(--viz-surface); color: var(--viz-text); border: 1px solid var(--viz-grid); box-shadow: 0 1px 4px rgb(0 0 0 / 0.15); font-size: 0.8rem; }
+.leaflet-tooltip.viz-tip::before { display: none; }

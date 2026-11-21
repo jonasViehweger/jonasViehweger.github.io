@@ -1,0 +1,322 @@
+---
+title: BudgetGFM
+description: Training a tiny geospatial foundation model on a single GPU and the CDSE free tier.
+date: 2026-11-18
+categories: [remote sensing, deep learning, Sentinel-2]
+echo: false
+code-copy: false
+bibliography: [gfm.bib, ref.bib]
+csl: numeric-nocollapse.csl  # [1, 2, 3, ...] instead of [1-231]
+citations-hover: false  # one popup with all 231 would be too much
+link-citations: true   # each number links to its entry
+css: web/viz.css
+resources:
+  - web/data/**
+  - web/model/**
+  - web/js/**
+---
+
+```{ojs}
+//| include: false
+import { pointMap, legend, blues, loadJSON, loadText, loadSeries, loadTrainAnim, observeTheme, seriesChart, harmonicChart, segmented, buttonRow, reconChart, embeddingStrip, trainFrame, scrubber, lossChart, ethiopiaChart, ethiopiaColors, rmseTable } from "./web/js/ui.js"
+import { BANDS, windowIdx, fromDate } from "./web/js/core.js"
+import { getModel } from "./web/js/model.js"
+theme = Generators.observe(observeTheme)
+points = loadJSON("points.json")
+disforLabels = loadJSON("labels.json")
+// years with enough clear acquisitions for a window, and the default (most acquisitions)
+yearsOf = (series) => {
+  const n = d3.rollup(Array.from(series.day, (d) => new Date(d * 864e5).getUTCFullYear()), (v) => v.length, (y) => y);
+  const ys = [...n].filter(([, c]) => c >= 8).sort((a, b) => a[0] - b[0]);
+  return { years: ys.map(([y]) => y), best: d3.greatest(ys, ([, c]) => c)?.[0] };
+}
+yearStart = (y) => fromDate(new Date(Date.UTC(y, 0, 1)))
+// the year an example button asked for, used while its point is selected
+mutable preset = null
+```
+
+
+**Everyone is doing Geospatial Foundation Models (GFMs) lately**. See: [@gfm001; @gfm002; @gfm003; @gfm004; @gfm005; @gfm006; @gfm007; @gfm008; @gfm009; @gfm010; @gfm011; @gfm012; @gfm013; @gfm014; @gfm015; @gfm016; @gfm017; @gfm018; @gfm019; @gfm020; @gfm021; @gfm022; @gfm023; @gfm024; @gfm025; @gfm026; @gfm027; @gfm028; @gfm029; @gfm030; @gfm031; @gfm032; @gfm033; @gfm034; @gfm035; @gfm036; @gfm037; @gfm038; @gfm039; @gfm040; @gfm041; @gfm042; @gfm043; @gfm044; @gfm045; @gfm046; @gfm047; @gfm048; @gfm049; @gfm050; @gfm051; @gfm052; @gfm053; @gfm054; @gfm055; @gfm056; @gfm057; @gfm058; @gfm059; @gfm060; @gfm061; @gfm062; @gfm063; @gfm064; @gfm065; @gfm066; @gfm067; @gfm068; @gfm069; @gfm070; @gfm071; @gfm072; @gfm073; @gfm074; @gfm075; @gfm076; @gfm077; @gfm078; @gfm079; @gfm080; @gfm081; @gfm082; @gfm083; @gfm084; @gfm085; @gfm086; @gfm087; @gfm088; @gfm089; @gfm090; @gfm091; @gfm092; @gfm093; @gfm094; @gfm095; @gfm096; @gfm097; @gfm098; @gfm099; @gfm100; @gfm101; @gfm102; @gfm103; @gfm104; @gfm105; @gfm106; @gfm107; @gfm108; @gfm109; @gfm110; @gfm111; @gfm112; @gfm113; @gfm114; @gfm115; @gfm116; @gfm117; @gfm118; @gfm119; @gfm120; @gfm121; @gfm122; @gfm123; @gfm124; @gfm125; @gfm126; @gfm127; @gfm128; @gfm129; @gfm130; @gfm131; @gfm132; @gfm133; @gfm134; @gfm135; @gfm136; @gfm137; @gfm138; @gfm139; @gfm140; @gfm141; @gfm142; @gfm143; @gfm144; @gfm145; @gfm146; @gfm147; @gfm148; @gfm149; @gfm150; @gfm151; @gfm152; @gfm153; @gfm154; @gfm155; @gfm156; @gfm157; @gfm158; @gfm159; @gfm160; @gfm161; @gfm162; @gfm163; @gfm164; @gfm165; @gfm166; @gfm167; @gfm168; @gfm169; @gfm170; @gfm171; @gfm172; @gfm173; @gfm174; @gfm175; @gfm176; @gfm177; @gfm178; @gfm179; @gfm180; @gfm181; @gfm182; @gfm183; @gfm184; @gfm185; @gfm186; @gfm187; @gfm188; @gfm189; @gfm190; @gfm191; @gfm192; @gfm193; @gfm194; @gfm195; @gfm196; @gfm197; @gfm198; @gfm199; @gfm200; @gfm201; @gfm202; @gfm203; @gfm204; @gfm205; @gfm206; @gfm207; @gfm208; @gfm209; @gfm210; @gfm211; @gfm212; @gfm213; @gfm214; @gfm215; @gfm216; @gfm217; @gfm218; @gfm219; @gfm220; @gfm221; @gfm222; @gfm223; @gfm224; @gfm225; @gfm226; @gfm227; @gfm228; @gfm229; @gfm230; @gfm231]
+
+The motivation for training these Foundation Models is pretty obvious: If you have a GFM which understands remote sensing data well, you need a lot less tedious manual feature engineering and less reference samples to create models which work well enough for a variety of tasks. Also in my opinion no model has really hit a home run with usability yet. This still leaves lots of room to innovate and come up with unique approaches.
+
+Because of this and since all the cool kids are doing it, I want to join in on the fun.
+
+There's only one small issue: All the cool kids have large amounts of compute and training data available. I don't. So let's see what we can find laying around in the junk drawer to still do *something*.
+
+![[Junk Drawer](https://commons.wikimedia.org/wiki/Special:Redirect/page/129627472) by Hportfacts5, own work, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). [Autoencoder](https://commons.wikimedia.org/wiki/Special:Redirect/page/80177333) by Michela Massi, own work, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).](images/junk-drawer.jpg){fig-alt="A junk drawer holding a graphics card, CDSE, an autoencoder architecture diagram, DISFOR and a harmonic model."}
+
+Full to the brim! Let's start with the training data, because this will guide which model architecture we go for. 
+
+## Data
+
+I've previously assembled a dataset for forest disturbances[@disfor] it provides Sentinel-2 time-series and labels for 3772 samples in Europe. These are time-series for single pixels from 2015-2025 but only for forests. But let's stick with single pixel time-series and just extend this dataset with other land use classes. 
+
+We use the Copernicus Dataspace Ecosystem (CDSE) free tier to download time-series for other land use classes^[I'm using CDSE because it is the only (?) provider with all Sentinel-2 scenes reprocessed to > baseline 4. For anyone interested, [I've written previously](../s2-time-series-access) about how to extract time-series from CDSE], based on the LUCAS dataset. CDSE is limited to 30000 Processing Units per month which allows us to extend the dataset with ~700 more time-series.
+
+We will use the train/val split from the DISFOR dataset and just randomly split the extended LUCAS dataset into train/val.
+
+Here's the distribution, you can click on any point to see its time-series:
+
+
+```{ojs}
+legend([
+  { color: theme.series[0], label: "DISFOR (forest)" },
+  { color: theme.series[1], label: "LUCAS (other land cover)" },
+  { color: theme.text2, label: "train" },
+  { ring: true, label: "validation" },
+])
+```
+
+```{ojs}
+viewof picked = pointMap(points.filter((p) => p.src !== "global"), {
+  style: (p, t) => ({ fill: p.src === "DISFOR" ? t.series[0] : t.series[1], hollow: p.split === "val" }),
+  tip: (p) => `<strong>${p.src} ${p.key.slice(1)}</strong> · ${p.split}<br>${p.cls}: ${p.info}<br>${p.n} clear acquisitions`,
+  initial: points.find((p) => p.key === "d2038") ?? points[0],
+  center: [50, 12], zoom: 4,
+})
+```
+
+```{ojs}
+viewof band = segmented(BANDS, { label: "Band", value: "B08" })
+```
+
+```{ojs}
+series = loadSeries(picked)
+pickedYears = yearsOf(series)
+html`<div class="viz-head"><strong>${picked.src} ${picked.key.slice(1)}</strong><span>${picked.cls} · ${picked.info} · ${series.n} clear acquisitions</span></div>`
+```
+
+```{ojs}
+seriesChart(series, { band, theme, width, labels: disforLabels[picked.key] ?? [], window: yearStart(year) })
+```
+
+## Model
+
+I've previously worked a lot with time-series modelling of forests for anomaly detection. The bread-and-butter approach to do this is with harmonic regression models [@brooks_fly_2014; @zhu_continuous_2014; @verbesselt_near_2012; @dutrieux_nrt_2024]. Optical satellite time-series of basically everything on earth exhibit "phenology". Meaning that the spectral response of a single point on earth changes through the year based on the season.
+
+Click on basically any sample in the overview map to see this in action. Especially for forests this seasonal pattern is very predictable.
+
+Harmonic regression models capture this phenology by fitting sines and cosines of different frequencies to the data using linear regression. The model outputs the intercept and two coefficients for each harmonic.
+
+See the example below for how it works. You can click on any point on the map to visualize it here, or look through the examples.
+
+```{ojs}
+buttonRow([
+  { label: "Forest", key: "d2097", band: "B07", year: 2022 },
+  { label: "Cropland", key: "l38042658", band: "B07", year: 2020 },
+  { label: "Urban", key: "l27942200", band: "B07", year: 2022 },
+  { label: "Random" },
+], {
+  label: "Examples",
+  onClick: async (ex) => {
+    const pool = points.filter((p) => p.src !== "global");
+    const pick = (a) => a[Math.floor(Math.random() * a.length)];
+    let p = pool.find((q) => q.key === ex.key), band = ex.band, year = ex.year;
+    if (!p) {  // random: DISFOR or LUCAS (50/50, there are ~5x more DISFOR points), any band, any year with enough acquisitions
+      const bySrc = d3.groups(pool, (q) => q.src).map(([, v]) => v);
+      let years = [];
+      while (!years.length) {
+        p = pick(pick(bySrc));
+        years = yearsOf(await loadSeries(p)).years;
+      }
+      year = pick(years);
+      band = pick(BANDS);
+    }
+    mutable preset = { key: p.key, year };
+    viewof band.set(band);
+    viewof picked.select(p);
+  },
+})
+```
+
+```{ojs}
+viewof year = segmented(pickedYears.years, {
+  label: "Year",
+  value: preset?.key === picked.key ? preset.year : picked.key === "d2038" ? 2022 : pickedYears.best,
+})
+```
+
+```{ojs}
+viewof K = Inputs.range([0, 6], { step: 1, value: 2, label: "Harmonics" })
+```
+
+```{ojs}
+harm = harmonicChart(series, windowIdx(series, yearStart(year)), yearStart(year), { band, K, theme, width })
+html`<div class="viz">${harm.main}${harm.parts ?? ""}<div class="viz-caption">${picked.src} ${picked.key.slice(1)}, ${year}: ${harm.n} clear acquisitions (dots), fit with ${K} harmonic${K === 1 ? "" : "s"} (line${harm.fit ? `, RMSE ${harm.fit.rmse.toFixed(4)}` : ""}). ${harm.fit ? "" : "Not enough acquisitions for this many harmonics. "}Pick another point on the map above.</div></div>`
+```
+
+This works and it actually already outputs something which can be thought of as a very basic form of an embedding. The model coefficients basically capture brightness of the pixel (intercept) and seasonality (harmonic coefficients). These coefficients were already [benchmarked by AlphaEarth](https://arxiv.org/html/2507.22291v1/figures/supplement/classification_aef.png) alongside other GFMs and performed surprisingly well for many tasks. 
+
+There are some downsides though:
+
+* This model only works univariate. So coefficients would have to be created for every band individually
+* Large number of harmonics can make the model unstable
+* It does not capture correlation between spectral bands
+
+So here's the thinking: Do the same modelling of the phenology like a linear harmonic model but do it using a non-linear deep learning model which can learn general patterns and correlations between different spectral bands.
+
+This is the model architecture:
+
+{{< include _architecture.qmd >}}
+
+- Encoder: A simple TransformerEncoder (405K Params) and TimeEncoder, which adds harmonics from 8 frequencies to each Sentinel-2 acquisition.
+- Bottleneck: a single 32 dimension embedding for all acquisitions and bands 
+- Decoder: MLP head, gets the embedding and TimeEncoder to reconstruct the time-series.
+
+The hope is that this 32 dimension embedding can more robustly capture time-series dynamics.
+
+## Training
+
+Look at it learn!
+
+```{ojs}
+anim = loadTrainAnim()
+viewof ei = scrubber(anim.epochs.length, { label: (i) => `epoch ${anim.epochs[i]}`, delay: 50, autoplay: true })
+```
+
+```{ojs}
+html`<div class="viz">${trainFrame(anim, ei, { theme, width })}<div class="viz-caption">Validation sample ${anim.source} ${anim.id}: clear acquisitions (dots) and the model output (blue line).</div></div>`
+```
+
+The training approach is really simple^[We did do some ablations to arrive at our set of model size and embedding dimensions. I haven't prepared the data properly, but if there's any interest I can cobble together a table.], for each epoch we sample a random year slice for each point, discard all cloudy or snowy acquisitions and sample 90% of the remaining acquisitions. 
+
+We back off on the learning rate from 1e-3 to 1e-6 during training.
+
+```{ojs}
+loss = d3.csvParse(await loadText("loss.csv"), d3.autoType)
+lossChart(loss, { theme, width, epoch: anim.epochs[ei] })
+```
+
+Even after 1000 epochs, the model does not overfit to the train data, which is a good sign with that little training data.
+
+## Results
+
+As seen above, the results for the validation set actually look quite good! But how does the model perform outside of Europe?
+
+To answer that question, we used a colleagues CDSE account to sample 700 more points randomly over the entire land mass of Earth (-Antarctica). Below is a map of RMSE for the in-domain validation set, as well as the extra points.
+
+```{ojs}
+// in-domain validation points (DISFOR + LUCAS, Europe) under the global sample
+resultPts = points.filter((p) => (p.src === "global" || p.split === "val") && p.rmse != null).sort((a, b) => (a.src === "global") - (b.src === "global"))
+rmseDomain = [0.01, 0.05]
+rmseColor = (dark) => (r) => blues(dark)((r - rmseDomain[0]) / (rmseDomain[1] - rmseDomain[0]))
+ptLabel = (p) => (p.src === "global" ? `${p.info}, point ${p.key.slice(1)}` : `${p.src} ${p.key.slice(1)} (${p.cls}, validation)`)
+legend([{ lo: `RMSE ${rmseDomain[0]}`, hi: `≥ ${rmseDomain[1]}`, ramp: d3.range(0, 1.01, 0.2).map(blues(theme.dark)) }])
+```
+
+```{ojs}
+viewof gp = pointMap(resultPts, {
+  style: (p, t) => ({ fill: rmseColor(t.dark)(p.rmse) }),
+  tip: (p) => `<strong>${ptLabel(p)}</strong><br>RMSE ${p.rmse.toFixed(4)} · ${p.n} clear acquisitions`,
+  initial: resultPts.find((p) => p.key === "g68") ?? resultPts[0],
+  center: [20, 15], zoom: 2,
+})
+```
+
+```{ojs}
+//| include: false
+// resolves once the global map comes within 600 px of the viewport
+modelGate = new Promise((resolve) => new IntersectionObserver(([e], o) => { if (e.isIntersecting) { o.disconnect(); resolve(); } }, { rootMargin: "600px" }).observe(viewof gp))
+gseries = loadSeries(gp)
+gYears = yearsOf(gseries)
+mutable dropped = new Set()
+```
+
+```{ojs}
+viewof gyear = segmented(gYears.years, { label: "Year", value: gYears.best })
+viewof gband = segmented(BANDS, { label: "Band", value: "B08" })
+viewof gharm = Inputs.toggle({ label: "Compare with a 3-harmonic fit", value: true })
+```
+
+```{ojs}
+//| include: false
+resetDropped = { gp; gyear; mutable dropped = new Set(); return true; }
+```
+
+```{ojs}
+gstart = yearStart(gyear)
+gidx = windowIdx(gseries, gstart)
+// the model (onnxruntime-web + 3 MB of weights) only loads once this part of the page is reached
+rec = { await modelGate; return (await getModel()).reconstruct(gseries, gidx.filter((i) => !dropped.has(i)), gstart); }
+toggleDrop = (i) => { const s = new Set(mutable dropped); s.has(i) ? s.delete(i) : s.add(i); mutable dropped = s; }
+html`<div class="viz">
+  <div class="viz-head"><strong>${ptLabel(gp)}</strong><span>${gidx.length - dropped.size} of ${gidx.length} acquisitions used · click a dot to drop or restore it</span></div>
+  ${rec ? reconChart(gseries, gidx, dropped, gstart, rec, { band: gband, theme, width, onToggle: toggleDrop, harmonic: gharm ? 3 : 0 }) : html`<p>No acquisitions left in this window.</p>`}
+  ${rec ? html`<div class="viz-caption">The 32-dimensional embedding of this year:</div>${embeddingStrip(rec.z, { theme, width })}` : ""}
+  <div class="viz-caption">Dots: clear acquisitions. Blue line: the model's daily reconstruction from the embedding, computed in your browser. ${gharm ? "Dashed: harmonic regression with 3 harmonics on the same acquisitions." : ""}</div>
+</div>`
+```
+
+This still works surprisingly well for being completely outside the training domain. There are only a few points in very arid regions like the Sahara or snowy regions with sparse time-series where you can see that the model really breaks down.
+
+Fun fact: The model is so small that when you click around the validation points, only the Sentinel data is loaded. Encoding and inference is running on the fly, locally on your computer^[Phone? Haven't tested it.]. 
+
+If we compare the RMSE for the validation set vs the set of the entire earth, we can see that there isn't a huge difference. 
+
+```{ojs}
+rmseTable(await loadJSON("rmse.json"))
+```
+
+Finally we would like to run a benchmark and compare to other results. For that we picked ethiopia_crops as available in the [eval suite for AlphaEarth]().
+
+In the AlphaEarth eval, probes on XY coordinates for the sample points performed unreasonably well. That makes the quality of that dataset a bit dubious. However in my opinion the evaluation approach for this dataset, carried out by AlphaEarth is no less dubious^[I decided that this will be its own blog post. But the gist is, that the eval as proposed by Google AlphaEarth evaluates on the wrong growing season for around half the sampled points]. 
+
+However all other evals needed way more points than we had free CDSE credits for. So against better judgement here's the results:
+
+```{ojs}
+//| include: false
+ethiopia = d3.csvParse(await loadText("ethiopia.csv"), d3.autoType)
+```
+
+```{ojs}
+legend([
+  ...Object.entries(ethiopiaColors(ethiopia, theme)).filter(([n]) => n !== "coordinates").map(([label, color]) => ({ color, label })),
+  { dash: true, color: theme.muted, label: "coordinates (baseline)" },
+])
+ethiopiaChart(ethiopia, { theme, width })
+html`<div class="viz-caption">Sources for pre-computed Embeddings for calendar year 2020: <a href="https://source.coop/tessera/tessera">Tessera v1.1</a>, <a href="https://source.coop/tge-labs/aef-mosaic">AlphaEarth</a>, <a href="https://source.coop/olmoearth/olmoearth-v1-3-embeddings">OlmoEarth v1.3</a>. BudgetGFM and harmonic model based on full Sentinel-2 time-series for 2020.</div>`
+```
+
+These results are... interesting? As said before, the classes are well stratified geographically. Because of this, classifying just based on distance to the training classes works well (see results for knn-1 and knn-3 coordinates).
+
+One thing that stands out is that compared to the plot of the same benchmark published by AlphaEarth, the pre-computed AlphaEarth embeddings I am using here consistently show some of the worst results. In their paper, AlphaEarth reached above 0.4 balanced accuracy with each classifier, while here it struggles to get above 0.35.
+
+The very basic harmonic regression coefficients based on NDMI worked really well with the k-NN heads. However far and away the best general results are by Tessera v1.1, which isn't that surprising since they are specifically designed to handle crop classification well.
+
+And how do we do? Not too bad actually for being out-of-domain and being way out-of-depth. We just barely get the second highest accuracy overall in the linear head with 49 training samples per class. We also do not degrade too badly in any of the other evaluations.
+
+
+## So what does this all mean?
+
+Not much really I think. The siren song of foundation models is that you get a single vector which can be applied to many different tasks. Right now we only evaluated our model on a single task which fit its time-series based architecture well. I doubt that our model would generalize paricularly well to other tasks. This has one particular reason:
+
+What I implemented here is a basic autoencoder structure. The whole field of image foundation models moved away from this model architecture a while ago because while it has an ability to capture structure, it tends to capture low level information (how bright, which color, which frequencies) instead of capturing semantics (dog, cat, banana). The solution was masked autoencoders. By masking out large parts of images, the model now really had to learn what was represented instead of just being good at regurgitating frequencies at different scales. 
+
+The fact that our model works reasonably well outside of its domain and does not overfit on the little amount of training data is a strong indication that we also "just" learn frequencies and physical dependencies with no higher level semantic understanding (agriculture, maize, wheat, forest, grassland, etc.).
+
+Masked autoencoders have now also been extensively applied to remote sensing imagery. Both to single-pixel time-series[@gfm018], single timestamp imagery[@gfm047; @gfm129], single-modal spatio-temporal time-series[@gfm070] and even more recently to multi-modal spatio-temporal time-series[@gfm122; @gfm201; @gfm115]. All of them approach masking slightly differently. 
+
+## References {.unnumbered}
+
+::: {.callout-note collapse="true" appearance="simple"}
+## All the foundation models (and the other references)
+
+::: {#refs}
+:::
+
+:::
+
+```{=html}
+<script>
+// citation numbers link into the collapsed reference list: open it first, then jump to the entry
+document.addEventListener("click", (e) => {
+  const a = e.target.closest('a[role="doc-biblioref"]'); // Quarto makes the hrefs absolute
+  const body = a && document.getElementById("refs")?.closest(".callout-collapse");
+  if (!body || body.classList.contains("show")) return;
+  e.preventDefault();
+  body.addEventListener("shown.bs.collapse", () => document.getElementById(new URL(a.href).hash.slice(1))?.scrollIntoView({ block: "center" }), { once: true });
+  bootstrap.Collapse.getOrCreateInstance(body).show();
+});
+</script>
+```
