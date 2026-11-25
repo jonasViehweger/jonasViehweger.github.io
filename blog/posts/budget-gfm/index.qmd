@@ -1,6 +1,6 @@
 ---
 title: BudgetGFM
-description: Training a tiny geospatial foundation model on a single GPU and the CDSE free tier.
+description: Training a very basic geospatial foundation model on a single GPU and the CDSE free tier. Just to see how far we can get.
 date: 2026-11-18
 categories: [remote sensing, deep learning, Sentinel-2]
 echo: false
@@ -18,7 +18,7 @@ resources:
 
 ```{ojs}
 //| include: false
-import { pointMap, legend, blues, loadJSON, loadText, loadSeries, loadTrainAnim, observeTheme, seriesChart, harmonicChart, segmented, buttonRow, reconChart, embeddingStrip, trainFrame, scrubber, lossChart, ethiopiaChart, ethiopiaColors, rmseTable } from "./web/js/ui.js"
+import { pointMap, legend, sequential, loadJSON, loadText, loadSeries, loadTrainAnim, observeTheme, seriesChart, harmonicChart, segmented, buttonRow, reconChart, embeddingStrip, trainFrame, scrubber, lossChart, ethiopiaChart, ethiopiaColors, rmseTable } from "./web/js/ui.js"
 import { BANDS, windowIdx, fromDate } from "./web/js/core.js"
 import { getModel } from "./web/js/model.js"
 theme = Generators.observe(observeTheme)
@@ -62,7 +62,7 @@ Here's the distribution, you can click on any point to see its time-series:
 ```{ojs}
 legend([
   { color: theme.series[0], label: "DISFOR (forest)" },
-  { color: theme.series[1], label: "LUCAS (other land cover)" },
+  { color: theme.series[2], label: "LUCAS (other land cover)" },
   { color: theme.text2, label: "train" },
   { ring: true, label: "validation" },
 ])
@@ -70,7 +70,7 @@ legend([
 
 ```{ojs}
 viewof picked = pointMap(points.filter((p) => p.src !== "global"), {
-  style: (p, t) => ({ fill: p.src === "DISFOR" ? t.series[0] : t.series[1], hollow: p.split === "val" }),
+  style: (p, t) => ({ fill: p.src === "DISFOR" ? t.series[0] : t.series[2], hollow: p.split === "val" }),
   tip: (p) => `<strong>${p.src} ${p.key.slice(1)}</strong> · ${p.split}<br>${p.cls}: ${p.info}<br>${p.n} clear acquisitions`,
   initial: points.find((p) => p.key === "d2038") ?? points[0],
   center: [50, 12], zoom: 4,
@@ -143,7 +143,7 @@ viewof K = Inputs.range([0, 6], { step: 1, value: 2, label: "Harmonics" })
 
 ```{ojs}
 harm = harmonicChart(series, windowIdx(series, yearStart(year)), yearStart(year), { band, K, theme, width })
-html`<div class="viz">${harm.main}${harm.parts ?? ""}<div class="viz-caption">${picked.src} ${picked.key.slice(1)}, ${year}: ${harm.n} clear acquisitions (dots), fit with ${K} harmonic${K === 1 ? "" : "s"} (line${harm.fit ? `, RMSE ${harm.fit.rmse.toFixed(4)}` : ""}). ${harm.fit ? "" : "Not enough acquisitions for this many harmonics. "}Pick another point on the map above.</div></div>`
+html`<div class="viz">${harm.main}${harm.parts ?? ""}<div class="viz-caption">${picked.src} ${picked.key.slice(1)}, ${year}: ${harm.n} clear acquisitions (dots), fit with ${K} harmonic${K === 1 ? "" : "s"} (line${harm.fit ? `, RMSE ${harm.fit.rmse.toFixed(4)}` : ""}). ${harm.fit ? "" : "Not enough acquisitions for this many harmonics. "}</div></div>`
 ```
 
 This works and it actually already outputs something which can be thought of as a very basic form of an embedding. The model coefficients basically capture brightness of the pixel (intercept) and seasonality (harmonic coefficients). These coefficients were already [benchmarked by AlphaEarth](https://arxiv.org/html/2507.22291v1/figures/supplement/classification_aef.png) alongside other GFMs and performed surprisingly well for many tasks. 
@@ -156,9 +156,9 @@ There are some downsides though:
 
 So here's the thinking: Do the same modelling of the phenology like a linear harmonic model but do it using a non-linear deep learning model which can learn general patterns and correlations between different spectral bands.
 
-This is the model architecture:
+This is the model architecture (budget style, made in Paint):
 
-{{< include _architecture.qmd >}}
+![Model architecture schematic. An important thing to note is that the MLP head only gets the embdding (z) and the time encoding. It then independently predicts the 10 Sentinel-2 band values for each timestamp.](images/budget-schema.png){fig-alt="The model architecture, made up of Sentinel-2 input data, TransfomerEncoder to assemble the embedding and the MLP decoder to reconstruct the Sentinel-2 values. Loss is the RMSE of the reconstruction."}
 
 - Encoder: A simple TransformerEncoder (405K Params) and TimeEncoder, which adds harmonics from 8 frequencies to each Sentinel-2 acquisition.
 - Bottleneck: a single 32 dimension embedding for all acquisitions and bands 
@@ -176,7 +176,7 @@ viewof ei = scrubber(anim.epochs.length, { label: (i) => `epoch ${anim.epochs[i]
 ```
 
 ```{ojs}
-html`<div class="viz">${trainFrame(anim, ei, { theme, width })}<div class="viz-caption">Validation sample ${anim.source} ${anim.id}: clear acquisitions (dots) and the model output (blue line).</div></div>`
+html`<div class="viz">${trainFrame(anim, ei, { theme, width })}<div class="viz-caption">Validation sample ${anim.source} ${anim.id}: clear acquisitions (dots) and the model output (green line).</div></div>`
 ```
 
 The training approach is really simple^[We did do some ablations to arrive at our set of model size and embedding dimensions. I haven't prepared the data properly, but if there's any interest I can cobble together a table.], for each epoch we sample a random year slice for each point, discard all cloudy or snowy acquisitions and sample 90% of the remaining acquisitions. 
@@ -200,14 +200,14 @@ To answer that question, we used a colleagues CDSE account to sample 700 more po
 // in-domain validation points (DISFOR + LUCAS, Europe) under the global sample
 resultPts = points.filter((p) => (p.src === "global" || p.split === "val") && p.rmse != null).sort((a, b) => (a.src === "global") - (b.src === "global"))
 rmseDomain = [0.01, 0.05]
-rmseColor = (dark) => (r) => blues(dark)((r - rmseDomain[0]) / (rmseDomain[1] - rmseDomain[0]))
+rmseColor = (theme) => (r) => sequential(theme)((r - rmseDomain[0]) / (rmseDomain[1] - rmseDomain[0]))
 ptLabel = (p) => (p.src === "global" ? `${p.info}, point ${p.key.slice(1)}` : `${p.src} ${p.key.slice(1)} (${p.cls}, validation)`)
-legend([{ lo: `RMSE ${rmseDomain[0]}`, hi: `≥ ${rmseDomain[1]}`, ramp: d3.range(0, 1.01, 0.2).map(blues(theme.dark)) }])
+legend([{ lo: `RMSE ${rmseDomain[0]}`, hi: `≥ ${rmseDomain[1]}`, ramp: d3.range(0, 1.01, 0.2).map(sequential(theme)) }])
 ```
 
 ```{ojs}
 viewof gp = pointMap(resultPts, {
-  style: (p, t) => ({ fill: rmseColor(t.dark)(p.rmse) }),
+  style: (p, t) => ({ fill: rmseColor(t)(p.rmse) }),
   tip: (p) => `<strong>${ptLabel(p)}</strong><br>RMSE ${p.rmse.toFixed(4)} · ${p.n} clear acquisitions`,
   initial: resultPts.find((p) => p.key === "g68") ?? resultPts[0],
   center: [20, 15], zoom: 2,
@@ -244,13 +244,13 @@ html`<div class="viz">
   <div class="viz-head"><strong>${ptLabel(gp)}</strong><span>${gidx.length - dropped.size} of ${gidx.length} acquisitions used · click a dot to drop or restore it</span></div>
   ${rec ? reconChart(gseries, gidx, dropped, gstart, rec, { band: gband, theme, width, onToggle: toggleDrop, harmonic: gharm ? 3 : 0 }) : html`<p>No acquisitions left in this window.</p>`}
   ${rec ? html`<div class="viz-caption">The 32-dimensional embedding of this year:</div>${embeddingStrip(rec.z, { theme, width })}` : ""}
-  <div class="viz-caption">Dots: clear acquisitions. Blue line: the model's daily reconstruction from the embedding, computed in your browser. ${gharm ? "Dashed: harmonic regression with 3 harmonics on the same acquisitions." : ""}</div>
+  <div class="viz-caption">Dots: clear acquisitions. Green line: the model's daily reconstruction from the embedding, computed in your browser. ${gharm ? "Dashed: harmonic regression with 3 harmonics on the same acquisitions." : ""}</div>
 </div>`
 ```
 
 This still works surprisingly well for being completely outside the training domain. There are only a few points in very arid regions like the Sahara or snowy regions with sparse time-series where you can see that the model really breaks down.
 
-Fun fact: The model is so small that when you click around the validation points, only the Sentinel data is loaded. Encoding and inference is running on the fly, locally on your computer^[Phone? Haven't tested it.]. 
+Fun fact: The model is so small that when you click around the validation points, only the Sentinel data is loaded. Encoding and inference is running on the fly, locally on your computer^[or even Phone]. 
 
 If we compare the RMSE for the validation set vs the set of the entire earth, we can see that there isn't a huge difference. 
 
@@ -291,11 +291,11 @@ And how do we do? Not too bad actually for being out-of-domain and being way out
 
 Not much really I think. The siren song of foundation models is that you get a single vector which can be applied to many different tasks. Right now we only evaluated our model on a single task which fit its time-series based architecture well. I doubt that our model would generalize paricularly well to other tasks. This has one particular reason:
 
-What I implemented here is a basic autoencoder structure. The whole field of image foundation models moved away from this model architecture a while ago because while it has an ability to capture structure, it tends to capture low level information (how bright, which color, which frequencies) instead of capturing semantics (dog, cat, banana). The solution was masked autoencoders. By masking out large parts of images, the model now really had to learn what was represented instead of just being good at regurgitating frequencies at different scales. 
+What I implemented here is a basic autoencoder structure. The whole field of image foundation models moved away from this model architecture some time ago because while it has an ability to capture structure, it tends to capture low level information (how bright, which color, which frequencies) instead of capturing semantics (dog, cat, banana). The solution was masked autoencoders. By masking out large parts of images, the model now really had to learn what was represented instead of just being good at regurgitating frequencies at different scales. 
 
 The fact that our model works reasonably well outside of its domain and does not overfit on the little amount of training data is a strong indication that we also "just" learn frequencies and physical dependencies with no higher level semantic understanding (agriculture, maize, wheat, forest, grassland, etc.).
 
-Masked autoencoders have now also been extensively applied to remote sensing imagery. Both to single-pixel time-series[@gfm018], single timestamp imagery[@gfm047; @gfm129], single-modal spatio-temporal time-series[@gfm070] and even more recently to multi-modal spatio-temporal time-series[@gfm122; @gfm201; @gfm115]. All of them approach masking slightly differently. 
+Masked autoencoders have now also been extensively applied to remote sensing imagery. Both to single-pixel time-series[@gfm018], single timestamp imagery[@gfm047; @gfm129], single-modal spatio-temporal time-series[@gfm070] and even more recently to multi-modal spatio-temporal time-series[@gfm122; @gfm115]. All of them approach masking slightly differently. What I was missing from most of these papers though is any justification on *why* they chose to mask the way they did. For example I am struggling to see why masking a full bandset^[all near-infrared channels for example] should lead to any more semantic undestanding for the model which will be useful for human downstream tasks.
 
 ## References {.unnumbered}
 

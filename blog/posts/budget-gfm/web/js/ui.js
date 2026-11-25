@@ -53,6 +53,7 @@ export function readTheme() {
     surface: v("surface"), text: v("text"), text2: v("text-2"), muted: v("muted"), grid: v("grid"),
     land: v("land"), border: v("border"),
     neutral: v("neutral"), series: [v("s1"), v("s2"), v("s3"), v("s4"), v("s5")],
+    seq: v("seq").split(",").map((c) => c.trim()), div: v("div").split(",").map((c) => c.trim()),
   };
 }
 
@@ -65,8 +66,6 @@ export function observeTheme(notify) {
   return () => mo.disconnect();
 }
 
-// sequential blue, light -> dark (reference palette steps 150..650)
-const BLUES = ["#b7d3f6", "#86b6ef", "#5598e7", "#2a78d6", "#1c5cab", "#104281"];
 function ramp(stops) {
   const rgb = stops.map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)));
   return (u) => {
@@ -76,7 +75,8 @@ function ramp(stops) {
     return `rgb(${rgb[i].map((c, k) => Math.round(c + f * (rgb[i + 1][k] - c))).join(",")})`;
   };
 }
-export const blues = (dark) => ramp(dark ? [...BLUES].reverse() : BLUES);
+/** Sequential ramp of the theme (--viz-seq), u in [0, 1]; dark mode is already reversed in the tokens. */
+export const sequential = (theme) => ramp(theme.seq);
 
 /* ---------------- map ---------------- */
 
@@ -355,7 +355,7 @@ export function reconChart(series, idx, dropped, start, rec, { band, theme, widt
 
 /** The 32-dim embedding as a strip of cells on a diverging scale. */
 export function embeddingStrip(z, { theme, width, max = 1 }) {
-  const div = ramp(theme.dark ? ["#d95926", "#55544f", "#3987e5"] : ["#eb6834", "#e9e8e3", "#2a78d6"]);
+  const div = ramp(theme.div);
   const data = Array.from(z, (v, k) => ({ k, v }));
   return Plot.plot({
     width, height: 54, marginLeft: 48, marginTop: 4, marginBottom: 18,
@@ -478,7 +478,7 @@ export function lossChart(loss, { theme, width, epoch }) {
 /** Model names of the Ethiopia results in their fixed color order. */
 export const ethiopiaModels = (rows) => [...new Set(rows.map((r) => r.name))];
 
-/** Model name -> color: series slots in order, baselines (not models) in neutral gray. */
+/** Model name -> color: series slots in order, baselines (not models) in muted ink. */
 const BASELINES = ["coordinates"];
 export function ethiopiaColors(rows, theme) {
   const models = ethiopiaModels(rows).filter((n) => !BASELINES.includes(n));

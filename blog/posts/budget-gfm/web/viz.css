@@ -1,33 +1,43 @@
-/* Chart tokens. Light = cosmo, dark = darkly (Quarto puts .quarto-dark on <body>). */
+/* Chart tokens: the "Mean Earth" palette, see docs/palette.md.
+   Light = cosmo, dark = darkly (Quarto puts .quarto-dark on <body>).
+   Surface stays the page background; neutrals are tinted with the hue of the global mean
+   Sentinel-2 color, series hues come from the land cover classes. */
 body {
   --viz-surface: #ffffff;
   --viz-text: #0b0b0b;
-  --viz-text-2: #52514e;
-  --viz-muted: #9a9993;
-  --viz-grid: #e6e5e0;
-  --viz-s1: #2a78d6;
-  --viz-s2: #eb6834;
-  --viz-s3: #1baf7a;
-  --viz-s4: #eda100;
-  --viz-s5: #e87ba4;
-  --viz-neutral: #c9c8c2;
-  --viz-land: #ecebe6;
-  --viz-border: #cfcec7;
+  --viz-text-2: #5a584f;
+  --viz-muted: #969285;
+  --viz-grid: #e8e6df;
+  --viz-s1: #14693d; /* forest */
+  --viz-s2: #cf8d60; /* clay, < 3:1 on white: always legend/direct label */
+  --viz-s3: #2677b2; /* water */
+  --viz-s4: #9297dc; /* slate, < 3:1 on white */
+  --viz-s5: #954a7e; /* heath */
+  --viz-neutral: #d2cebe;
+  --viz-land: #f3f0e7;
+  --viz-border: #d4d1c6;
+  /* sequential (forest), low -> high */
+  --viz-seq: #cdead6, #9accaa, #62ab7d, #348757, #17653c, #064425;
+  /* diverging umber <- mean earth -> deep teal */
+  --viz-div: #794722, #b98f67, #e6e1d1, #6fa3a3, #1e6066;
 }
 body.quarto-dark {
   --viz-surface: #222222;
   --viz-text: #f0efec;
-  --viz-text-2: #c3c2b7;
-  --viz-muted: #77766f;
-  --viz-grid: #3a3a37;
-  --viz-s1: #3987e5;
-  --viz-s2: #d95926;
-  --viz-s3: #199e70;
-  --viz-s4: #c98500;
-  --viz-s5: #d55181;
-  --viz-neutral: #55544f;
-  --viz-land: #30302e;
-  --viz-border: #4a4945;
+  --viz-text-2: #c4c1b7;
+  --viz-muted: #7d7a70;
+  --viz-grid: #373531;
+  --viz-s1: #3b8d5d;
+  --viz-s2: #aa732b;
+  --viz-s3: #006495;
+  --viz-s4: #927bbd;
+  --viz-s5: #88416c;
+  --viz-neutral: #535046;
+  --viz-land: #2d2b26;
+  --viz-border: #4a4841;
+  /* low values recede into the dark surface */
+  --viz-seq: #064425, #17653c, #348757, #62ab7d, #9accaa, #cdead6;
+  --viz-div: #d29f73, #966947, #454239, #507e80, #7db7ba;
 }
 
 .viz { margin: 1rem 0 1.5rem; font-size: 0.85rem; color: var(--viz-text); }
