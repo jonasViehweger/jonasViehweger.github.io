@@ -244,7 +244,7 @@ html`<div class="viz">
   <div class="viz-head"><strong>${ptLabel(gp)}</strong><span>${gidx.length - dropped.size} of ${gidx.length} acquisitions used · click a dot to drop or restore it</span></div>
   ${rec ? reconChart(gseries, gidx, dropped, gstart, rec, { band: gband, theme, width, onToggle: toggleDrop, harmonic: gharm ? 3 : 0 }) : html`<p>No acquisitions left in this window.</p>`}
   ${rec ? html`<div class="viz-caption">The 32-dimensional embedding of this year:</div>${embeddingStrip(rec.z, { theme, width })}` : ""}
-  <div class="viz-caption">Dots: clear acquisitions. Green line: the model's daily reconstruction from the embedding, computed in your browser. ${gharm ? "Dashed: harmonic regression with 3 harmonics on the same acquisitions." : ""}</div>
+  <div class="viz-caption">The green line is the reconstruction based on the 32 dimension embedding. Keep in mind, that the fit with 3 harmonics takes 70 coefficients for all 10 Sentinel-2 bands.</div>
 </div>`
 ```
 
@@ -260,7 +260,7 @@ rmseTable(await loadJSON("rmse.json"))
 
 Finally we would like to run a benchmark and compare to other results. For that we picked ethiopia_crops as available in the [eval suite for AlphaEarth]().
 
-In the AlphaEarth eval, probes on XY coordinates for the sample points performed unreasonably well. That makes the quality of that dataset a bit dubious. However in my opinion the evaluation approach for this dataset, carried out by AlphaEarth is no less dubious^[I decided that this will be its own blog post. But the gist is, that the eval as proposed by Google AlphaEarth evaluates on the wrong growing season for around half the sampled points]. 
+In the AlphaEarth eval, probes on XY coordinates for the sample points performed unreasonably well. That makes the quality of that dataset a bit dubious. To add to that dubiousness, the evaluation approach chosen by AlphaEarth makes some interesting choices^[I decided that this will be its own blog post. But the gist is, that the eval as proposed by Google AlphaEarth evaluates on the wrong growing season for around half the sampled points]. 
 
 However all other evals needed way more points than we had free CDSE credits for. So against better judgement here's the results:
 
@@ -296,6 +296,10 @@ What I implemented here is a basic autoencoder structure. The whole field of ima
 The fact that our model works reasonably well outside of its domain and does not overfit on the little amount of training data is a strong indication that we also "just" learn frequencies and physical dependencies with no higher level semantic understanding (agriculture, maize, wheat, forest, grassland, etc.).
 
 Masked autoencoders have now also been extensively applied to remote sensing imagery. Both to single-pixel time-series[@gfm018], single timestamp imagery[@gfm047; @gfm129], single-modal spatio-temporal time-series[@gfm070] and even more recently to multi-modal spatio-temporal time-series[@gfm122; @gfm115]. All of them approach masking slightly differently. What I was missing from most of these papers though is any justification on *why* they chose to mask the way they did. For example I am struggling to see why masking a full bandset^[all near-infrared channels for example] should lead to any more semantic undestanding for the model which will be useful for human downstream tasks.
+
+Lastly what I would really like to see is more thought into what specific use-cases a developed GFM should enable. What is in scope and what is out of scope? The field of remote sensing is incredibly diverse and a bunch of manual feature engineering and bespoke algorithm development has happened throughout its history and still today. Giving a minimum set of what kind of commonly applied algorithms and features a developed GFM could feasibly replace would be extremely handy to have^[The harder preceding issue would be to have an ontology of remote sensing tasks, algorithms and features.]. Even more impressively you would be able to say, what it can *not* be used for. 
+
+So what can my algorithm be used for? I think it would lead to good results anywhere where you'd reach for monthly, quarterly or yearly cloudless Sentinel-2 mosaics. And what can it not be used for? Probably most other things: not good for near-real time. Not good for detection of short events (floods, mowing, etc.). Not particularly good for change detection in general. But definitely a fun little project.
 
 ## References {.unnumbered}
 
