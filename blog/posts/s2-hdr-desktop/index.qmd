@@ -1,0 +1,45 @@
+---
+title: "Converting Satellite images to 4k HDR desktop wallpapers"
+description: "We're getting Sentinel-2 data and making really nice looking Desktop wallpapers from it"
+date: "2026-11-29"
+categories: [Remote Sensing, Sentinel-2, HDR, 4k, Desktop Background, Wallpaper]
+image: assets/brazil.jxl
+lightbox: true
+---
+
+*A disclaimer before we start: At the time of writing only Chrome and Safari support JXL HDR images used here. Other browsers will not get the HDR effect and Edge does not support JPEG XL at all at the moment*
+
+![A short spoiler of the nice images you can expect (This one is actually a bit blurry if you use it at 4k, but it's nice to show in a small format). Brazil, Lençóis Maranhenses](assets/brazil.jxl){group="examples"}
+
+I recently updated to Ubuntu 26.04 and two things happened which prompted this blog post:
+
+1. I discovered that Ubuntu 26.04 comes with Gnome 50, which in turn comes with much improved High Dynamic Range (HD) support
+2. My Desktop background was somehow lost in the upgrade
+
+I already have a 4k monitor with HDR support, so I was anxious to try out those newly acquired HDR capabilities. And since as luck would have it my desktop background did not survive the upgrade, this presented the perfect opportunity to try out these new found HDR capabilities.
+
+I'm working in remote sensing, so naturally I went looking for vibrant satellite images which fit my 4k, HDR requirements. But as I soon discovered, Satellite imagery providers like ESA, NASA or Planet [do](https://dataspace.copernicus.eu/download-cdse-monthly-desktop-images) [provide](https://science.nasa.gov/gallery/landsat-virtual-backgrounds-and-wallpapers/) [desktop backgrounds](https://www.planet.com/latest-satellite-imagery-gallery/) of interesting places on earth, however most aren't 4k and none of them are HDR.
+
+So I got a very scrappy web tool made which allows me (and you) to frame up Sentinel-2 satellite data, apply some very basic image manipulation and save the full image as a HDR JPEG XL (JXL) file. 
+
+[Here it is.](https://hdr.nadir.earth) But do beware that it is very far from polished, it's just barely good enough.
+
+Some general caveats:
+
+- The HDR part of the Web UI only works in Chrome or Safari (not tested) at the moment. Firefox now supports JXL generally, but HDR is spotty. I think so far Firefox only support AVIF HDR and only on Windows. Edge does not support JXL yet, but will likely soon follow as it's based on Chromium.
+- I have no clue which image formats other OSes support to set as desktop wallpapers. I would be grateful for feedback what works on Windows/MacOS. What I found with GNOME, using any of the native GNOME ways to set the Wallpaper works (either right click the image in Files/Nautilus or right click the Desktop->Change Background)
+- If you do not have an HDR capable monitor *and* HDR capable OS, the images will likely look a bit dull.
+
+Anyway, here's some nice looking satellite images I exported, free for you to use as desktop wallpapers. If none tickle your fancy, just make your own:
+
+![Libya, Sahara](assets/sahara.jxl){group="examples"}
+
+![Bahamas, Tongue of the ocean](assets/bahamas-tongue-of-the-ocean.jxl){group="examples"}
+
+![Sundarbans Mangrove forest](assets/sundarbans.jxl){group="examples"}
+
+![Some island in the carribean, forgot where though](assets/carribean.jxl){group="examples"}
+
+![Namibia, Tsauchab after heavy rains](assets/namibia-too-high-contrast.jxl){group="examples"}
+
+(If you don't see anything, [check if your browser supports JXL](https://jpegxl.info/resources/software-support.html))
