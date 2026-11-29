@@ -42,6 +42,10 @@ website:
         - blog/posts/s2-time-series-access/xcube-nb/index.ipynb
         - blog/posts/s2-time-series-access/tlm-kerchunk-nb/index.ipynb
 
+filters:
+  - at: post-render
+    path: filters/lightbox-jxl.lua
+
 format:
   html:
     theme:
