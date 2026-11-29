@@ -1,5 +1,11 @@
 ---
 title: "Blog"
+open-graph:
+  image: ../og-default.jpg
+  description: "Posts on satellite imagery, Sentinel-2, and geospatial data analysis."
+twitter-card:
+  image: ../og-default.jpg
+  description: "Posts on satellite imagery, Sentinel-2, and geospatial data analysis."
 listing:
   contents: "posts/*/index.{qmd,ipynb}"
   type: default

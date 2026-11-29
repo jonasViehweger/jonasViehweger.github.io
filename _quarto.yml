@@ -9,7 +9,11 @@ execute:
 website:
   title: "Jonas Viehweger"
   site-url: "https://jonasviehweger.github.io"
-  description: "Remote Sensing Specialist — satellite imagery, machine learning, geospatial analysis."
+  description: "Personal page of Jonas Viehweger. Mostly connected to tinkering with satellite images."
+  image: profile.jpg   # fallback preview image for pages without their own `image:`
+  open-graph: true
+  twitter-card:
+    card-style: summary_large_image
   navbar:
     pinned: true
     left:

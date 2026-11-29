@@ -4,6 +4,11 @@ description: "We're getting Sentinel-2 data and making really nice looking Deskt
 date: "2026-11-29"
 categories: [Remote Sensing, Sentinel-2, HDR, 4k, Desktop Background, Wallpaper]
 image: assets/brazil.jxl
+# Social platforms can't display JXL, so use an SDR JPEG for link previews
+open-graph:
+  image: assets/brazil-preview.jpg
+twitter-card:
+  image: assets/brazil-preview.jpg
 lightbox: true
 ---
 

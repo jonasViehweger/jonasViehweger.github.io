@@ -1,5 +1,9 @@
 ---
 title: "Publications"
+open-graph:
+  description: "Peer-reviewed publications by Jonas Viehweger on remote sensing and Earth observation."
+twitter-card:
+  description: "Peer-reviewed publications by Jonas Viehweger on remote sensing and Earth observation."
 bibliography: references.bib
 nocite: |
   @*
