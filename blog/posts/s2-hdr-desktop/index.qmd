@@ -18,7 +18,7 @@ lightbox: true
 
 I recently updated to Ubuntu 26.04 and two things happened which prompted this blog post:
 
-1. I discovered that Ubuntu 26.04 comes with Gnome 50, which in turn comes with much improved High Dynamic Range (HD) support
+1. I discovered that Ubuntu 26.04 comes with Gnome 50, which in turn comes with much improved High Dynamic Range (HDR) support
 2. My Desktop background was somehow lost in the upgrade
 
 I already have a 4k monitor with HDR support, so I was anxious to try out those newly acquired HDR capabilities. And since as luck would have it my desktop background did not survive the upgrade, this presented the perfect opportunity to try out these new found HDR capabilities.
