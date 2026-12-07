@@ -303,6 +303,10 @@ Lastly what I would really like to see is more thought into what specific use-ca
 
 So what can BudgetGFM be used for? I think it would lead to good results anywhere where you'd reach for monthly, quarterly or yearly cloudless Sentinel-2 mosaics. And what can it not be used for? Probably most other things: not good for near-real time. Not good for detection of short events (floods, mowing, etc.). Not particularly good for change detection in general. But definitely a fun little project.
 
+::: {.callout-note}
+This work was funded through the project AI@FER at [JOANNEUM RESEARCH DIGITAL](https://www.joanneum.at/digital/en/research-groups/fernerkundung-und-geoinformation/) 
+:::
+
 ## References {.unnumbered}
 
 ::: {.callout-note collapse="true" appearance="simple"}
