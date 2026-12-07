@@ -1,0 +1,32 @@
+---
+title: "Earth is long tailed"
+description: "What happens on earth, and how do you find it?"
+date: "2026-11-29"
+categories: [Remote Sensing, Sentinel-2, HDR, 4k, Desktop Background, Wallpaper]
+image: assets/brazil.jxl
+# Social platforms can't display JXL, so use an SDR JPEG for link previews
+open-graph:
+  image: assets/brazil-preview.jpg
+twitter-card:
+  image: assets/brazil-preview.jpg
+---
+
+When AI folk talk about something being long tailed, it refers to the fact that novel information is distributed very unevenly. What this means in practice is that if you are looking to build an image model or an LLM, you will find that if you just randomly pull content from the internet, it's only cat pictures or people discussing these cat pictures.
+
+[insert image of long tail with cat images being the ]
+
+So why is this an issue? First and foremost training on such an unbalanced dataset is not very efficient because there is little diversity in the data. Another issue is if you are truly randomly pulling from the internet you will have to pull *a lot* of data to cover a good portion of the rare classes. You basically have to wade through thousands of cat pictures to discover one new nugget of novel information.
+
+Überleitung Satellite data. Earth also has a long tail. Very quick intro to satellite data überleitung Geospatial foundation models. What will we talk about here? We will talk about how this long-tail problem 
+
+Cite needle in a haystack paper or major tom reduction?
+
+What do we get if we just randomly sample 100 places on earth?
+
+Show 100 images
+
+Talk about what you can see.
+
+What is missing? This is the first peek into earths long tail. 
+
+ 
