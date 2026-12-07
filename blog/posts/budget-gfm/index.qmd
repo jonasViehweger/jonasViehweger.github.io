@@ -1,6 +1,6 @@
 ---
 title: BudgetGFM
-description: Training a very basic geospatial foundation model on a single GPU and the CDSE free tier. Just to see how far we can get.
+description: Training a very basic geospatial foundation model on a single GPU and the Copernicus Dataspace free tier. Just to see how far we can get.
 date: 2026-11-18
 categories: [remote sensing, deep learning, Sentinel-2]
 echo: false
@@ -50,11 +50,11 @@ Full to the brim! Let's start with the training data, because this will guide wh
 
 ## Data
 
-I've previously assembled a dataset for forest disturbances[@disfor] it provides Sentinel-2 time-series and labels for 3772 samples in Europe. These are time-series for single pixels from 2015-2025 but only for forests. But let's stick with single pixel time-series and just extend this dataset with other land use classes. 
+I've previously assembled a dataset for forest disturbances[@disfor] it provides Sentinel-2 time-series and labels for 3772 samples in Europe. These are time-series for single pixels from 2015-2025 only for forests. But let's stick with single pixel time-series and just extend this dataset with other land use classes. 
 
-We use the Copernicus Dataspace Ecosystem (CDSE) free tier to download time-series for other land use classes^[I'm using CDSE because it is the only (?) provider with all Sentinel-2 scenes reprocessed to > baseline 4. For anyone interested, [I've written previously](../s2-time-series-access) about how to extract time-series from CDSE], based on the LUCAS dataset. CDSE is limited to 30000 Processing Units per month which allows us to extend the dataset with ~700 more time-series.
+To extend the already available data I'll use the Copernicus Dataspace Ecosystem (CDSE) free tier to download more time-series for other land use classes^[I'm using CDSE because it is the only (?) provider with all Sentinel-2 scenes reprocessed to > baseline 4. For anyone interested, [I've written previously](../s2-time-series-access) about how to extract time-series from CDSE], based on the LUCAS dataset. The CDSE free tier is limited to 30,000 Processing Units per month which allows us to extend the dataset with ~700 more time-series.
 
-We will use the train/val split from the DISFOR dataset and just randomly split the extended LUCAS dataset into train/val.
+I use the train/val split from the DISFOR dataset and just randomly split the extended LUCAS dataset into train/val.
 
 Here's the distribution, you can click on any point to see its time-series:
 
@@ -95,7 +95,7 @@ seriesChart(series, { band, theme, width, labels: disforLabels[picked.key] ?? []
 
 I've previously worked a lot with time-series modelling of forests for anomaly detection. The bread-and-butter approach to do this is with harmonic regression models [@brooks_fly_2014; @zhu_continuous_2014; @verbesselt_near_2012; @dutrieux_nrt_2024]. Optical satellite time-series of basically everything on earth exhibit "phenology". Meaning that the spectral response of a single point on earth changes through the year based on the season.
 
-Click on basically any sample in the overview map to see this in action. Especially for forests this seasonal pattern is very predictable.
+Click on basically any sample in the overview map above to see this in action. Especially for forests this seasonal pattern is very predictable.
 
 Harmonic regression models capture this phenology by fitting sines and cosines of different frequencies to the data using linear regression. The model outputs the intercept and two coefficients for each harmonic.
 
@@ -146,7 +146,7 @@ harm = harmonicChart(series, windowIdx(series, yearStart(year)), yearStart(year)
 html`<div class="viz">${harm.main}${harm.parts ?? ""}<div class="viz-caption">${picked.src} ${picked.key.slice(1)}, ${year}: ${harm.n} clear acquisitions (dots), fit with ${K} harmonic${K === 1 ? "" : "s"} (line${harm.fit ? `, RMSE ${harm.fit.rmse.toFixed(4)}` : ""}). ${harm.fit ? "" : "Not enough acquisitions for this many harmonics. "}</div></div>`
 ```
 
-This works and it actually already outputs something which can be thought of as a very basic form of an embedding. The model coefficients basically capture brightness of the pixel (intercept) and seasonality (harmonic coefficients). These coefficients were already [benchmarked by AlphaEarth](https://arxiv.org/html/2507.22291v1/figures/supplement/classification_aef.png) alongside other GFMs and performed surprisingly well for many tasks. 
+This works and it actually already outputs something which can be thought of as a very basic form of an embedding. The model coefficients basically capture brightness of the pixel (intercept) and seasonality (harmonic coefficients). These coefficients were already [benchmarked by AlphaEarth (CCDC in the linked visualization)](https://arxiv.org/html/2507.22291v1/figures/supplement/classification_aef.png) alongside other GFMs and performed surprisingly well for many tasks^[Mostly tasks which benefit from having a time-series, like crop and land-use classification]. 
 
 There are some downsides though:
 
@@ -154,7 +154,7 @@ There are some downsides though:
 * Large number of harmonics can make the model unstable
 * It does not capture correlation between spectral bands
 
-So here's the thinking: Do the same modelling of the phenology like a linear harmonic model but do it using a non-linear deep learning model which can learn general patterns and correlations between different spectral bands.
+**So here's the thinking**: Do the same modelling of the phenology like a linear harmonic model but do it using a non-linear deep learning model which can learn general patterns and correlations between different spectral bands.
 
 This is the model architecture (budget style, made in Paint):
 
@@ -168,7 +168,7 @@ The hope is that this 32 dimension embedding can more robustly capture time-seri
 
 ## Training
 
-Look at it learn!
+Watch it learn!
 
 ```{ojs}
 anim = loadTrainAnim()
@@ -179,7 +179,7 @@ viewof ei = scrubber(anim.epochs.length, { label: (i) => `epoch ${anim.epochs[i]
 html`<div class="viz">${trainFrame(anim, ei, { theme, width })}<div class="viz-caption">Validation sample ${anim.source} ${anim.id}: clear acquisitions (dots) and the model output (green line).</div></div>`
 ```
 
-The training approach is really simple^[We did do some ablations to arrive at our set of model size and embedding dimensions. I haven't prepared the data properly, but if there's any interest I can cobble together a table.], for each epoch we sample a random year slice for each point, discard all cloudy or snowy acquisitions and sample 90% of the remaining acquisitions. 
+The training approach is really simple^[I did do some ablations to arrive at our set of model size and embedding dimensions. I haven't prepared the data properly, but if there's any interest I can cobble together a table.], for each epoch I sample a random year slice for each point, discard all cloudy or snowy acquisitions and sample 90% of the remaining acquisitions. 
 
 We back off on the learning rate from 1e-3 to 1e-6 during training.
 
@@ -194,7 +194,7 @@ Even after 1000 epochs, the model does not overfit to the train data, which is a
 
 As seen above, the results for the validation set actually look quite good! But how does the model perform outside of Europe?
 
-To answer that question, we used a colleagues CDSE account to sample 700 more points randomly over the entire land mass of Earth (-Antarctica). Below is a map of RMSE for the in-domain validation set, as well as the extra points.
+To answer that question, I used a colleagues CDSE account to sample 700 more points randomly over the entire land mass of Earth (-Antarctica). Below is a map of RMSE for the in-domain validation set, as well as the extra points.
 
 ```{ojs}
 // in-domain validation points (DISFOR + LUCAS, Europe) under the global sample
@@ -250,7 +250,9 @@ html`<div class="viz">
 
 This still works surprisingly well for being completely outside the training domain. There are only a few points in very arid regions like the Sahara or snowy regions with sparse time-series where you can see that the model really breaks down.
 
-Fun fact: The model is so small that when you click around the validation points, only the Sentinel data is loaded. Encoding and inference is running on the fly, locally on your computer^[or even Phone]. 
+::: {.callout-tip title="Fun Fact"}
+The model is so small that when you click around the validation points, only the Sentinel data is loaded. Encoding and inference is running on the fly, locally on your computer^[or even Phone]. 
+:::
 
 If we compare the RMSE for the validation set vs the set of the entire earth, we can see that there isn't a huge difference. 
 
@@ -258,11 +260,11 @@ If we compare the RMSE for the validation set vs the set of the entire earth, we
 rmseTable(await loadJSON("rmse.json"))
 ```
 
-Finally we would like to run a benchmark and compare to other results. For that we picked ethiopia_crops as available in the [eval suite for AlphaEarth]().
+Finally I would like to run a benchmark and compare to other results. For that I picked ethiopia_crops as available in the [eval suite for AlphaEarth](https://zenodo.org/records/16585402).
 
 In the AlphaEarth eval, probes on XY coordinates for the sample points performed unreasonably well. That makes the quality of that dataset a bit dubious. To add to that dubiousness, the evaluation approach chosen by AlphaEarth makes some interesting choices^[I decided that this will be its own blog post. But the gist is, that the eval as proposed by Google AlphaEarth evaluates on the wrong growing season for around half the sampled points]. 
 
-However all other evals needed way more points than we had free CDSE credits for. So against better judgement here's the results:
+However all other evals needed way more points than I had free CDSE credits for. So against better judgement here's the results:
 
 ```{ojs}
 //| include: false
@@ -284,22 +286,22 @@ One thing that stands out is that compared to the plot of the same benchmark pub
 
 The very basic harmonic regression coefficients based on NDMI worked really well with the k-NN heads. However far and away the best general results are by Tessera v1.1, which isn't that surprising since they are specifically designed to handle crop classification well.
 
-And how do we do? Not too bad actually for being out-of-domain and being way out-of-depth. We just barely get the second highest accuracy overall in the linear head with 49 training samples per class. We also do not degrade too badly in any of the other evaluations.
+And how does BudgetGFM do? Not too bad actually for being out-of-domain and being way out-of-depth. It just barely achieves the second highest accuracy overall in the linear head with 49 training samples per class. It also does not degrade too badly in any of the other evaluations.
 
 
 ## So what does this all mean?
 
-Not much really I think. The siren song of foundation models is that you get a single vector which can be applied to many different tasks. Right now we only evaluated our model on a single task which fit its time-series based architecture well. I doubt that our model would generalize paricularly well to other tasks. This has one particular reason:
+Not much really I think. The siren song of foundation models is that you get a single vector which can be applied to many different tasks. Right now I only evaluated BudgetGFM on a single task which fit its time-series based architecture well. I doubt that our model would generalize paricularly well to other tasks. This has one particular reason:
 
 What I implemented here is a basic autoencoder structure. The whole field of image foundation models moved away from this model architecture some time ago because while it has an ability to capture structure, it tends to capture low level information (how bright, which color, which frequencies) instead of capturing semantics (dog, cat, banana). The solution was masked autoencoders. By masking out large parts of images, the model now really had to learn what was represented instead of just being good at regurgitating frequencies at different scales. 
 
-The fact that our model works reasonably well outside of its domain and does not overfit on the little amount of training data is a strong indication that we also "just" learn frequencies and physical dependencies with no higher level semantic understanding (agriculture, maize, wheat, forest, grassland, etc.).
+The fact that our model works reasonably well outside of its domain and does not overfit on the little amount of training data is a strong indication that BudgetGFM also "just" learns frequencies and physical dependencies with no higher level semantic understanding (agriculture, maize, wheat, forest, grassland, etc.).
 
-Masked autoencoders have now also been extensively applied to remote sensing imagery. Both to single-pixel time-series[@gfm018], single timestamp imagery[@gfm047; @gfm129], single-modal spatio-temporal time-series[@gfm070] and even more recently to multi-modal spatio-temporal time-series[@gfm122; @gfm115]. All of them approach masking slightly differently. What I was missing from most of these papers though is any justification on *why* they chose to mask the way they did. For example I am struggling to see why masking a full bandset^[all near-infrared channels for example] should lead to any more semantic undestanding for the model which will be useful for human downstream tasks.
+Masked autoencoders have now also been extensively applied to remote sensing imagery. Both to single-pixel time-series[@gfm018], single timestamp imagery[@gfm047; @gfm129], single-modal spatio-temporal time-series[@gfm070] and even more recently to multi-modal spatio-temporal time-series[@gfm122; @gfm115]. All of them approach masking slightly differently. What I was missing from most of these papers though is any justification on *why* they chose to mask the way they did. For example I am struggling to see why masking a full bandset^[all near-infrared channels for example] should lead to any more semantic understanding which would be useful for human downstream tasks.
 
-Lastly what I would really like to see is more thought into what specific use-cases a developed GFM should enable. What is in scope and what is out of scope? The field of remote sensing is incredibly diverse and a bunch of manual feature engineering and bespoke algorithm development has happened throughout its history and still today. Giving a minimum set of what kind of commonly applied algorithms and features a developed GFM could feasibly replace would be extremely handy to have^[The harder preceding issue would be to have an ontology of remote sensing tasks, algorithms and features.]. Even more impressively you would be able to say, what it can *not* be used for. 
+Lastly what I would really like to see is more thought into what specific use-cases a developed GFM should enable. What is in scope and what is out of scope? The field of remote sensing is incredibly diverse and a bunch of manual feature engineering and bespoke algorithm development has happened throughout its history and is still happening today. Giving a minimum set of what kind of commonly applied algorithms and features a developed GFM could feasibly replace would be extremely handy to have^[The harder preceding issue would be to have an ontology of remote sensing tasks, algorithms and features.]. Even more impressively you would be able to say, what it can *not* be used for. 
 
-So what can my algorithm be used for? I think it would lead to good results anywhere where you'd reach for monthly, quarterly or yearly cloudless Sentinel-2 mosaics. And what can it not be used for? Probably most other things: not good for near-real time. Not good for detection of short events (floods, mowing, etc.). Not particularly good for change detection in general. But definitely a fun little project.
+So what can BudgetGFM be used for? I think it would lead to good results anywhere where you'd reach for monthly, quarterly or yearly cloudless Sentinel-2 mosaics. And what can it not be used for? Probably most other things: not good for near-real time. Not good for detection of short events (floods, mowing, etc.). Not particularly good for change detection in general. But definitely a fun little project.
 
 ## References {.unnumbered}
 

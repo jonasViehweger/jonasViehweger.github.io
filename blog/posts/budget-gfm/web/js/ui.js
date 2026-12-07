@@ -489,7 +489,7 @@ const HEADS = { knn1: "k-NN, k=1", knn3: "k-NN, k=3", linear: "linear (ridge)" }
 
 /** Slope chart: balanced accuracy at 10 vs 49 (all, balanced) labelled samples per class, one
  *  line per model, one panel per classifier (stacked on narrow screens). One-shot is left out:
- *  a single draw varies more than the models differ. "this model" is drawn thick and labelled,
+ *  a single draw varies more than the models differ. Our model (rows with `ours` set) is drawn thick and labelled,
  *  the coordinates baseline dashed. */
 const SHOTS = { 10: "10 per class", 49: "49 (all, balanced)" };
 export function ethiopiaChart(rows, { theme, width }) {
@@ -498,11 +498,12 @@ export function ethiopiaChart(rows, { theme, width }) {
   const narrow = width < 560;
   const facet = narrow ? "fy" : "fx";
   const heads = Object.keys(HEADS).filter((h) => rows.some((r) => r.head === h));
-  const own = (d) => d.name === "this model";
+  const own = (d) => d.ours === true;
   const others = rows.filter((d) => !own(d));
   const models = others.filter((d) => !BASELINES.includes(d.name));
   const base = others.filter((d) => BASELINES.includes(d.name));
   const mine = rows.filter(own);
+  const ours = mine[0]?.name;
   const pos = { [facet]: "head", x: "samples_n", y: "ba_mean" };
   return Plot.plot({
     width, height: narrow ? 3 * 220 : 320, marginLeft: 40, marginRight: narrow ? 70 : 76, marginTop: narrow ? 40 : 24, marginBottom: 40,
@@ -514,10 +515,10 @@ export function ethiopiaChart(rows, { theme, width }) {
       narrow ? Plot.text(heads, { fy: (h) => h, frameAnchor: "top-left", dy: -14, text: (h) => HEADS[h], fill: theme.text, fontWeight: 600, fontSize: 11 }) : null,
       Plot.line(base, { ...pos, z: "name", stroke: (d) => color[d.name], strokeWidth: 1.5, strokeDasharray: "5,3" }),
       Plot.line(models, { ...pos, z: "name", stroke: (d) => color[d.name], strokeWidth: 1.5 }),
-      Plot.line(mine, { ...pos, stroke: color["this model"], strokeWidth: 3 }),
+      Plot.line(mine, { ...pos, stroke: color[ours], strokeWidth: 3 }),
       Plot.dot(others, { ...pos, fill: (d) => color[d.name], r: 3, stroke: theme.surface, strokeWidth: 1 }),
-      Plot.dot(mine, { ...pos, fill: color["this model"], r: 4.5, stroke: theme.surface, strokeWidth: 1 }),
-      Plot.text(mine, Plot.selectLast({ ...pos, z: "head", text: () => "this model", dx: 8, textAnchor: "start", fill: theme.text, fontWeight: 600, fontSize: 11 })),
+      Plot.dot(mine, { ...pos, fill: color[ours], r: 4.5, stroke: theme.surface, strokeWidth: 1 }),
+      Plot.text(mine, Plot.selectLast({ ...pos, z: "head", text: () => ours, dx: 8, textAnchor: "start", fill: theme.text, fontWeight: 600, fontSize: 11 })),
       Plot.tip(rows, Plot.pointer({ ...pos, title: (d) => `${d.name} · ${HEADS[d.head]}
 ${d.samples_n} per class: balanced accuracy ${fmt(d.ba_mean)} ± ${fmt(d.ba_std)}` })),
     ],
