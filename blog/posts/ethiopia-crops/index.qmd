@@ -1,0 +1,202 @@
+---
+title: "The good, the bad and the eval"
+description: "We desparately need good eval foundations."
+date: "2026-11-29"
+categories: [Remote Sensing, Sentinel-2, HDR, 4k, Desktop Background, Wallpaper]
+image: assets/smallholder-farms-ethiopia.png
+# Social platforms can't display JXL, so use an SDR JPEG for link previews
+open-graph:
+  image: assets/smallholder-farms-ethiopia.png
+twitter-card:
+  image: assets/smallholder-farms-ethiopia.png
+echo: false
+code-copy: false
+css: ../budget-gfm/web/viz.css
+resources:
+  - data/**
+---
+
+![NDVI of smallholder farms in Ethiopia, 2020-09-18. [Visualize in Copernicus Browser](link.dataspace.copernicus.eu/o2z8)](assets/smallholder-farms-ethiopia.png)
+
+```{ojs}
+//| include: false
+import { observeTheme, legend, segmented, accuracyColumns, deviationColumns, sourceColor, supportChart, supportEndDensity, classColumns, splitMap, splitColor, cropColor, SPLITS, CROPS } from "./charts.js"
+theme = Generators.observe(observeTheme)
+aef = d3.csvParse(await FileAttachment("data/aef_ethiopia.csv").text(), d3.autoType)
+points = d3.csvParse(await FileAttachment("data/points.csv").text(), d3.autoType)
+support = d3.csvParse(await FileAttachment("data/support.csv").text(), d3.autoType)
+```
+
+The following graph shows the accuracy of the same geospatial foundation model (Google AlphaEarth) evaluated on the same data (Ethiopia Crops) as reported by 3 different publications.
+
+Notice anything?
+
+```{ojs}
+legend([
+  { color: sourceColor(theme).AlphaEarth, label: "reported by AlphaEarth (zero line, ± 1 std band)" },
+  { color: sourceColor(theme).OlmoEarth, label: "reported by OlmoEarth" },
+  { color: sourceColor(theme).ours, label: "reported by us" },
+])
+deviationColumns(aef, "aef_paper", ["olmoearth_paper", "ours"], { theme, width })
+html`<div class="viz-caption">AlphaEarth embeddings accuracy on ethiopia_crops. Showing balanaced accuracy deviation of other publications compared to what AlphaEarth reported for themselves. * OlmoEarth report no k-NN with k=3, their k=5 result is shown instead. Error bars: ± 1 std over repeated draws, where given. Sources: <a href="https://arxiv.org/abs/2507.22291">AlphaEarth</a> (read off their Fig. S-classification), <a href="https://arxiv.org/abs/2610.32294">OlmoEarth v1.3</a> (Table 1).</div>`
+```
+
+For everything being the same on the label, wouldn't you expect the results to be the same as well? Naively, I did. But let's back off for a second. Why do we even care about these results? 
+
+Geospatial Foundation Models like AlphaEarth promise better performance for a variety of remote sensing tasks. However there's one issue: These foundation models are usually trained self supervised on some kind of proxy task which often isn't very useful on its own. For LLMs this task is predicting the next word, for Image models it is reconstructing a heavily masked image. Arriving at those pre-training tasks took a lot of research. It isn't clear from the outset that predicting the next word would lead to a really capable chatbot or that reconstructing a masked image would lead to the ability to interpret any image you can provide.
+
+**For GFMs the jury is still out on what the best pre-training task is.** To guide this research it is absolutely essential to have good evaluation tasks. They provide real tasks which the model can tackle. Your foundation model might be great at your proxy task, but will completely suck when thrown into the real world where it suddenly has to predict crop types in Africa.
+
+So it's easy to see how *essential* these eval tasks are for foundation model development. Without eval tasks you are flying blind with no clue on what might work.
+
+In this particular case, Google themselves constructed the eval task and evaluated their own model with it. So it is a bit problematic that we can't reproduce Googles results. But why? To understand let's go through how this task was constructed. 
+
+# Constructing an eval task
+
+An eval task starts with some ground truth data, this is data you can (ideally) really trust to accurately record some class or variable you want to measure. In our case we are looking at the ethiopia crops dataset as AlphaEarth used it in their evaluation of the model. This dataset provides labels for crop types in smallholder farms in Ethiopia during the 2020/21 growing season.
+
+However a full eval needs a few more ingredients than just labels to work. We'll list them next together with how they differ in the different published results.
+
+## Task
+
+Ground truth data can often support different types of tasks. Task types in general are somewhat ill defined. In GFM literature they are usually split quite broadly into categories like classification, segmentation, change detection and regression tasks.
+
+AlphaEarth put Ethiopia Crops into the "Classification" category, but do not get more specific than that (Hint: this will be important later). 
+
+## Train/test split
+
+Reference data is split into a fixed train/test split to be able to compare results. Everyone needs to agree on which set of data you can use for training your model and which set you have to use for validation. Otherwise one eval might pick an easier train/test split where samples between the two sets are highly correlated to inflate their accuracy.
+
+AlphaEarth provides this split for ethiopia crops, you can see the distribution here:
+
+```{ojs}
+viewof mapBy = segmented(["split", "crop"], { label: "Color by" })
+```
+
+```{ojs}
+mapBy === "split"
+  ? legend(SPLITS.map((s) => ({ color: splitColor(theme)[s], label: `${s} (${points.filter((p) => p.split === s).length})` })))
+  : legend([...CROPS.map((c) => ({ color: cropColor(theme)[c], label: c })), { ring: true, label: "test" }])
+```
+
+```{ojs}
+splitMap(points, { by: mapBy })
+html`<div class="viz-caption">All ${points.length} points of ethiopia_crops (AlphaEarth eval suite version). Labels: Ethiopian Crop Type 2020 (EthCT2020), <a href="https://doi.org/10.17632/MFPVMK8CNM.1">Blasch et al.</a>, CC BY 4.0.</div>`
+```
+
+Compared to AlphaEarth:  
+✅ We use the same split.  
+❌ OlmoEarth uses a different split.
+
+## Balancing of samples
+
+Ethiopia crops is highly imbalanced, the vast majority of the samples are wheat and the smallest class in the training set (teff) only has 49 training samples. 
+
+```{ojs}
+legend(SPLITS.map((s) => ({ color: splitColor(theme)[s], label: s })))
+classColumns(points, { theme, width })
+```
+
+An eval recipe has to specify how this is handled. In the case of AlphaEarth, this is not specified in the dataset itself, but the publication says that classes are balanced to the smallest minority class. So in this case each eval run on this task gets at most 49 training samples per class even if theoretically more are available.
+
+Compared to AlphaEarth:  
+✅ We use the same balanced sampling.  
+✅ OlmoEarth reportedly also balances the sampling
+
+## Data allowed to be used
+
+An eval should specify which geographic and temporal extent can be used to answer the eval task.
+This is important for two reasons: If the task has a near real-time or forecasting component, using data from after the cut-off would be cheating.
+But also most labels are only valid for a certain time. In our ethiopia crops task the labels were recorded in the 2020/21 growing season. In the previous or next growing season something else might be grown.
+Further, providing this extent also has a more practical component. It tells the user that this provided time-frame or geographic extent should have all the data needed to answer the question.
+
+The AlphaEarth task provides this time-frame as the support period. This is a one year period with start and end date.
+
+Compared to AlphaEarth:  
+❓ We use pre-computed AEF Embeddings which are always valid for one calendar year  
+❓ OlmoEarth uses the same pre-computed AEF Embeddings but gets way better accuracy compared to us
+
+## Used classification head
+
+Finally the way Geospatial Foundation Models are currently evaluated is by training small classifiers tacked on to the representation the model learned. The most commonly used heads are k-nearest neighbors and linear regression. But details might vary.
+
+AlphaEarth does specify which heads they used in their paper (knn-1, knn-3 and linear ridge).
+
+Compared to AlphaEarth:  
+✅ We use the same classification heads.  
+❓ OlmoEarth use the same linear classification head. They also [ claim](https://arxiv.org/html/2610.32294v1#:~:text=The%20first%20block%20is%20the%20AEF%20protocol%20%28ridge%20with%20%CE%BB%3D0%2C%20kNN%20with%20k%3D5%2C20%29%3B) to  follow the AEF protocol fully, but confusingly use knn-5 and knn-20 as the other two heads instad of AEFs knn1,3.
+
+---
+
+That's the major differences when setting up eval tasks. With this in hand we can already start to understand what differs between those results.
+
+# Where OlmoEarth differs
+
+For OlmoEarth the reason for the higher accuracy is now pretty clear: They are likely not using the same train/test split which AEF provides. This should be easy to confirm. We'll just rerun our eval without a split, drawing 49 samples randomly from all classes and evaluating on samples which weren't drawn. This should get us in the sample ballpark as the OlmoEarth results.
+
+```{ojs}
+accuracyColumns(aef, ["ours", "ours_olmoearth", "olmoearth_paper"], { theme, width })
+html`<div class="viz-caption">AlphaEarth embeddings on ethiopia_crops, linear head (ridge regression, λ=0), 49 training points per class, 310 draws. "ours (AEF protocol)": drawn from the provided train split, scored on the provided test split. "ours, OlmoEarth protocol": drawn from all 2,530 points regardless of split, scored on every point not drawn.</div>`
+```
+
+Now the values are extremely close, confirming that OlmoEarth just picked an easier task. AlphaEarth specifically chose the train and test split to reduce the number of samples in different splits which are very close to each other. If you don't do that (as OlmoEarth) you will get higher accuracies. 
+
+This still does not explain why our reproduction and the AlphaEarth values differ. So let's go further.
+
+# Googles questionable choices
+
+AlphaEarth define the support period as a full year before the *survey date* of the underlying dataset. The survey date necessarily is still during the season while the crop is growing. You can't easily survey what was grown once the crop has already been harvested. The effect is that AlphaEarth only allows you to use a fraction of the full growing season to classify the samples. For around a quarter of the samples the model gets to see more data from the previous growing season (Meher 2019/20) than the one we care about (Meher 2020/21).
+
+```{ojs}
+legend([
+  { color: theme.text2, label: "support period" },
+  { color: theme.text, label: "survey dates" },
+  ...SPLITS.map((s) => ({ color: splitColor(theme)[s], label: s })),
+])
+supportChart(support, { theme, width, by: "month" })
+html`<div class="viz-caption">The ${support.length} unique support periods of ethiopia_crops, grouped by the month of the survey date (thin line: earliest start to latest end in the group, thick: the survey dates in it). Every support period is 366 days long and ends on the day the point was surveyed. Shaded: the main (Meher) season of the labels, June 2020 to February 2021, and the one before it. Dashed: calendar year 2020, the window of the annual embeddings we use.</div>`
+```
+
+So why does this matter? The decision to define the support period in this way changes the task from a retrospective classification for some samples to an in-season crop classification for other samples. Accurate crop type classification using the full season is already hard, in-season is *much* harder.
+
+And as it turns out the train/test split splits the samples in a way to make the test split harder.
+
+```{ojs}
+legend(SPLITS.map((s) => ({ color: splitColor(theme)[s], label: s })))
+supportEndDensity(points, { theme, width })
+html`<div class="viz-caption">Density plot of survey dates, normalized per crop. We can see that maize and teff are mostly trained on samples which see just 3 months of relevant data.</div>`
+```
+
+Almost all test samples have an earlier data cutoff than the train samples. This is particularly problematic for teff and maize. Most test samples in these classes get around 4 months less data than train samples. We can also see that there's the potential for class leakage if a model encodes the support period. Wheat can be quite cleanly separated from teff and maize only through the support period.
+
+The eval results by AlphaEarth used embeddings which were computed precisely for the stated support period. In our eval we had to use pre-computed annual embeddings, always covering the full year 2020. These pre-computed embeddings we used see a lot more relevant data of the sampled growing season. But AlphaEarth is worse in our eval than in theirs. Why would they get *worse* when the support period covers more of the growing season? We would expect it to get better when it gets to see more relevant data. 
+
+Unless... AlphaEarth somehow encodes the support period in its embeddings, thus leaking the classes through the support period.
+
+To test this hypothesis let's compare the classification accuracy using only the point coordinates, only the survey date and both combined as features.
+
+```{ojs}
+legend([
+  { color: sourceColor(theme).AlphaEarth, label: "AlphaEarth, reported" },
+  { color: sourceColor(theme).ours, label: "AlphaEarth, ours" },
+  { color: sourceColor(theme).ctrl_xy, label: "coordinates" },
+  { color: sourceColor(theme).ctrl_end, label: "support period end" },
+  { color: sourceColor(theme).ctrl_xy_end, label: "coordinates + support period end" },
+])
+accuracyColumns(aef, ["aef_paper", "ours", "ctrl_xy", "ctrl_end", "ctrl_xy_end"], { theme, width, heads: ["linear", "knn3"] })
+html`<div class="viz-caption">ethiopia_crops, AEF protocol: 49 training points per class drawn from the provided train split, 310 draws, scored on the provided test split. The controls use no imagery at all: longitude and latitude, the end date of the support period (the survey date) as sine and cosine of the day of year, or both, each standardized over the dataset. AlphaEarth, reported: read off their Fig. S-classification. AlphaEarth, ours: the public annual 2020 embeddings.</div>`
+```
+
+It turns out that the survey date, especially combined with sample coordinates, are reasonably powerful predictors for this dataset. This could explain the small drop in performance we see when using the AlphaEarth yearly embeddings. These all have the same support period. So any gain from seeing more of the growing period could be negated by not being able to rely on class leakage through the different support periods.
+
+So is AlphaEarth "cheating" in their own eval? 
+
+# Post-mortem
+
+The thing is: Ethiopia Crops isn't the only problematic eval task in the AlphaEarth eval suite: **Canada Crops has the same issue, just worse.** 72.6% of samples in Canada Crops get more data from the previous growing season than the labelled growing season.
+
+The big underlying issue is that most of the eval tasks in the AlphaEarth eval are new tasks which haven't been previously vetted. My experience with designing eval tasks is that it is anything but straightforward. This shows here. The general task looks sensible, but the devil is in the details. Most (all?) remote sensing tasks have enough nuance that they can't just be explained solidly as a sidenote in the appendix of a paper.
+
+I wouldn't say that AlphaEarth are knowingly cheating in their eval, quite the opposite. Compared to other publications they put a lot of effort into describing and reasoning about their evaluation approach and while they didn't open source their eval code, they did open source the used eval dataset. But I would still say that they've been negligent in properly and consistently defining and vetting their eval tasks. This lead to errors like presented here.
+
+Because of this, open source and methodologically solid eval task definitions and open source eval code is essential to maintain as a community. We need this to be open source to iteratively improve upon it and keep a chain of reasoning for decision which were taken. Torchgeos [`geo-eval-harness`](https://github.com/torchgeo/geo-eval-harness) is a great initiative which aims to do this and I'm planning to contribute these findings upstream, so the eval task definition is fixed.

@@ -1,0 +1,17 @@
+key,head,source,label,ba_mean,ba_std,note,url
+aef_paper,linear,AlphaEarth,reported by AlphaEarth,0.412,0.0467,,https://arxiv.org/abs/2507.22291
+aef_paper,knn3,AlphaEarth,reported by AlphaEarth,0.429,0.0194,,https://arxiv.org/abs/2507.22291
+olmoearth_paper,linear,OlmoEarth,reported by OlmoEarth,0.685,,,https://arxiv.org/abs/2610.32294
+olmoearth_paper,knn3,OlmoEarth,reported by OlmoEarth,0.664,,k-NN with k=5,https://arxiv.org/abs/2610.32294
+ours,linear,ours,ours (AEF protocol),0.3925,0.036,,
+ours,knn3,ours,ours (AEF protocol),0.344,0.0211,,
+ours_all_train,linear,ours,"ours, all training samples",0.3998,,,
+ours_all_train,knn3,ours,"ours, all training samples",0.3847,,,
+ours_olmoearth,linear,ours,"ours, OlmoEarth protocol",0.6826,0.0218,,
+ours_olmoearth,knn3,ours,"ours, OlmoEarth protocol",0.6651,0.0204,,
+ctrl_xy,linear,ctrl_xy,coordinates,0.3975,0.0249,,
+ctrl_xy,knn3,ctrl_xy,coordinates,0.4349,0.0228,,
+ctrl_end,linear,ctrl_end,support period end,0.3587,0.0753,,
+ctrl_end,knn3,ctrl_end,support period end,0.366,0.0369,,
+ctrl_xy_end,linear,ctrl_xy_end,coordinates + support period end,0.4223,0.0353,,
+ctrl_xy_end,knn3,ctrl_xy_end,coordinates + support period end,0.4964,0.0222,,
